@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AquaSense</title>
+<meta name="description" content="AquaSense — live water-level monitoring.">
+<meta property="og:title" content="AquaSense">
+<meta property="og:description" content="Live water-level monitoring.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AquaSense">
+<meta name="twitter:description" content="Live water-level monitoring.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#0a0a0b;--panel:#111113;--panel2:#141416;--line:#26262a;--text:#f4f4f5;--muted:#a1a1aa;--accent:#60a5fa;--red:#ef4444;--blue:#3b82f6;--amber:#f59e0b;--green:#22c55e}
+body{margin:0;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--text);background:var(--bg);min-height:100vh}
+.wrap{max-width:1120px;margin:auto;padding:22px 16px 44px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:#1c1c1f;border:1px solid var(--line);font-weight:700;font-size:20px}
+h1{margin:0;font-size:clamp(24px,4vw,34px)} .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.pill{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;font-size:14px;white-space:nowrap}
+.pill.ok{color:#4ade80}.pill.warn{color:#fbbf24}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:26px 0 14px}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stat{transition:transform .25s,border-color .25s}.stat:hover{transform:translateY(-3px);border-color:#3f3f46}
+.stat .k{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:7px}
+.stat .k svg{width:16px;height:16px;color:var(--accent);flex:none}
+.card{transition:border-color .25s}.card:hover{border-color:#333338}
+.refresh{display:inline-flex;align-items:center;gap:8px}
+.refresh button{width:auto;margin:0;padding:8px 14px;border-radius:999px;background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:14px;font-weight:500;cursor:pointer;transition:.25s}
+.refresh button:hover{border-color:var(--accent);color:var(--accent)}
+.refresh button svg{width:15px;height:15px;vertical-align:-2px;margin-inline-end:6px}
+.refresh button.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.stat .v{font-size:30px;font-weight:700;margin-top:4px}.stat .v small{font-size:15px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}
+.card h2{margin:0 0 14px;font-size:18px}
+.hero{display:flex;gap:22px;align-items:center}
+.cupbox{flex:none;text-align:center}
+.cup{position:relative;width:132px;height:176px;margin:auto;border:2px solid #3f3f46;border-top-width:1px;border-radius:6px 6px 22px 22px;overflow:hidden;background:#0c0c0e}
+.water{position:absolute;left:0;right:0;bottom:0;height:0%;background:linear-gradient(180deg,#93c5fd,#2563eb);transition:height .7s ease}
+.water:before{content:"";position:absolute;top:-9px;left:-25%;width:150%;height:16px;border-radius:50%;background:#bfdbfe;opacity:.8;animation:wave 2s ease-in-out infinite alternate}
+@keyframes wave{from{transform:translateX(-8px) rotate(-1deg)}to{transform:translateX(8px) rotate(1deg)}}
+.marks{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 43px,#ffffff22 43px 44px)}
+.levelnum{font-size:clamp(56px,9vw,88px);font-weight:700;line-height:1}.levelnum small{font-size:26px;color:var(--muted)}
+.zone{font-size:20px;font-weight:600;margin:6px 0}.muted{color:var(--muted)}
+.bar{height:14px;border-radius:999px;background:#0c0c0e;border:1px solid var(--line);overflow:hidden;margin-top:14px}
+.fill{height:100%;width:0;background:#3b82f6;transition:width .7s}
+.scale{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:5px}
+.leds{display:flex;justify-content:space-around;gap:10px;text-align:center}
+.led{width:56px;height:56px;border-radius:50%;margin:0 auto 8px;background:#1c1c1f;border:2px solid var(--line);transition:.3s}
+.led.red.on{background:var(--red);box-shadow:0 0 14px #ef444466}
+.led.blue.on{background:var(--blue);box-shadow:0 0 14px #3b82f666}
+.led.white.on{background:#f8fafc;box-shadow:0 0 14px #e4e4e766}
+.buzzer{margin-top:16px;text-align:center;border:1px dashed var(--line);border-radius:12px;padding:12px;color:var(--muted);transition:.3s}
+.buzzer.on{background:#2a1215;border-color:var(--red);color:#fff;font-weight:700;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{box-shadow:0 0 0 #ef444400}to{box-shadow:0 0 14px #ef444455}}
+canvas{width:100%;height:160px;display:block}
+label{display:block;color:var(--muted);font-size:14px;margin:12px 0 5px}
+input{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:#0c0c0e;color:var(--text);font-family:inherit;font-size:16px}
+button{font-family:inherit;width:100%;margin-top:14px;padding:12px;border:0;border-radius:11px;background:var(--accent);color:#0a0a0b;font:700 16px inherit;cursor:pointer}
+.log{font-size:13.5px;color:var(--muted)}
+.log div{padding:7px 0;border-bottom:1px solid var(--line);word-break:break-word}
+.log div:last-child{border:0}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}td:last-child{text-align:left;color:var(--muted)}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+.nav button{font-family:inherit;width:auto;margin:0;padding:10px 18px;border-radius:999px;background:var(--panel);color:var(--muted);border:1px solid var(--line);font-size:15px}
+.nav button.active{background:var(--accent);color:#0a0a0b;border-color:var(--accent)}
+[data-page]{display:none}[data-page].show{display:block}.stats[data-page].show{display:grid}
+.buzzer{display:flex;align-items:center;justify-content:center;gap:12px}
+.buzzer svg{width:34px;height:34px;flex:none}
+.buzzer .waves{opacity:.25;transition:.3s}
+.buzzer.on .waves{opacity:1;animation:buzz .35s ease-in-out infinite alternate}
+@keyframes buzz{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+footer{text-align:center;color:var(--muted);margin-top:26px;font-size:14px}
+@media(max-width:980px){.top{justify-content:center;text-align:center}.nav{order:3;width:100%;justify-content:center}}@media(max-width:860px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:520px){.hero{flex-direction:column;text-align:center}.cup{width:112px;height:150px}.stats{gap:10px}.stat .v{font-size:24px}.led{width:48px;height:48px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<div class="brand"><div class="logo">أ</div><div><h1>AquaSense</h1></div></div>
+<nav class="nav" id="nav">
+<button data-go="home" class="active">الرئيسية</button>
+<button data-go="outputs">المصابيح والمنبه</button>
+<button data-go="cal">المعايرة</button>
+<button data-go="activity">النشاط والتشخيص</button>
+</nav>
+<div class="refresh"><div class="pill warn" id="conn">جارٍ الاتصال…</div>
+<button id="refreshBtn" title="تحديث الحالة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>تحديث</button></div>
+</header>
+
+<section class="stats" data-page="home">
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.5-6.8 6-11z"/></svg>مستوى الماء</div><div class="v"><span id="stLevel">--</span><small>%</small></div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17 17 4"/><path d="m13 4h4v4"/><path d="M4 13v4h4"/></svg>المسافة إلى سطح الماء</div><div class="v"><span id="stDist">--</span><small> سم</small></div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>حالة اللوحة</div><div class="v" id="stBoard" style="font-size:22px">في الانتظار</div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>آخر قراءة</div><div class="v" id="stAge" style="font-size:22px">—</div></div>
+</section>
+
+<div class="grid">
+<section class="card" data-page="home">
+<h2>مستوى الماء الآن</h2>
+<div class="hero">
+<div class="cupbox"><div class="cup"><div class="water" id="water"></div><div class="marks"></div></div><div class="muted" style="margin-top:8px"></div></div>
+<div style="flex:1;min-width:220px">
+<div class="levelnum"><span id="level">--</span><small>%</small></div>
+<div class="zone" id="zone">في انتظار أول قراءة من اللوحة</div>
+<div class="muted" id="dist"></div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div class="scale"><span>0 فارغ</span><span>25</span><span>50</span><span>75</span><span>100 ممتلئ</span></div>
+</div>
+</div>
+</section>
+
+<section class="card" data-page="outputs">
+<h2>المصابيح والمنبه</h2>
+<div class="leds">
+<div><div class="led red" id="ledRed"></div><b>أحمر</b><div class="muted">منخفض</div></div>
+<div><div class="led blue" id="ledBlue"></div><b>أزرق</b><div class="muted">متوسط</div></div>
+<div><div class="led white" id="ledWhite"></div><b>أبيض</b><div class="muted">مرتفع</div></div>
+</div>
+<div class="buzzer" id="buzzer">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><g class="waves"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></g></svg>
+<span id="buzzerTxt">المنبه صامت</span></div>
+<div class="muted" style="margin-top:10px;font-size:13.5px">يعمل المنبه مع المصباح الأحمر عند انخفاض المستوى، ويصمت مع المصباحين الأزرق والأبيض.</div>
+</section>
+
+<section class="card" data-page="home">
+<h2>تاريخ المستوى</h2>
+<canvas id="chart" width="680" height="240"></canvas>
+<div class="scale"><span>آخر 60 قراءة</span><span>الخطوط: 25 · 60 · 90</span></div>
+</section>
+
+<section class="card" data-page="outputs">
+<h2>حدود التشغيل</h2>
+<table>
+<tr><td>المصباح الأحمر — منخفض</td><td>25% فأقل</td></tr>
+<tr><td>المصباح الأزرق — متوسط</td><td>أكثر من 25% حتى 60%</td></tr>
+<tr><td>المصباح الأبيض — مرتفع</td><td>أكثر من 60%</td></tr>
+<tr><td>المنبه — مع المصباح الأحمر</td><td>25% فأقل</td></tr>
+</table>
+</section>
+
+<section class="card" data-page="cal">
+<h2>المعايرة</h2>
+<label>المسافة عند الفراغ (سم)</label>
+<input id="emptyCm" type="number" min="2" max="100" step="0.5" value="15">
+<label>المسافة عند الامتلاء (سم)</label>
+<input id="fullCm" type="number" min="1" max="100" step="0.5" value="3">
+<button id="saveCal">حفظ المعايرة</button>
+<div class="muted" style="margin-top:10px;font-size:14px">تُقاس المسافة من الحساس إلى سطح الماء؛ كلما ارتفع الماء قلّت المسافة وزادت النسبة. تُحسب النسبة المعروضة بهذه المعايرة، بينما تعمل المصابيح والمنبه بمعايرة اللوحة الثابتة.</div>
+</section>
+
+<section class="card" data-page="activity">
+<h2>النشاط والتنبيهات</h2>
+<div class="log" id="log"><div>لا يوجد نشاط بعد</div></div>
+</section>
+
+<section class="card" data-page="activity">
+<h2>تشخيص الحساس</h2>
+<div class="log" id="debug"><div>في انتظار الرسائل…</div></div>
+</section>
+
+</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let cal={empty:15,full:3};
+try{const s=JSON.parse(localStorage.getItem('aquasense_cal')||'null');if(s&&s.empty>s.full)cal=s;}catch(e){}
+$('emptyCm').value=cal.empty;$('fullCm').value=cal.full;
+let distance=null,firmwareLevel=null,buzzerAlert=false,fwLeds=null,fwBuzzer=null,history=[],lastSeen=0;
+let msgCount=0,errCount=0,lastPayload='',minD=1e9,maxD=0;
+function levelOf(){
+  if(distance!=null)return Math.max(0,Math.min(100,(cal.empty-distance)/(cal.empty-cal.full)*100));
+  if(firmwareLevel!=null&&!isNaN(firmwareLevel))return Math.max(0,Math.min(100,firmwareLevel));
+  return null;
+}
+function render(){
+  const lv=levelOf();
+  $('level').textContent=lv==null?'--':Math.round(lv);
+  $('stLevel').textContent=lv==null?'--':Math.round(lv);
+  $('stDist').textContent=distance==null?'--':distance.toFixed(1);
+  $('water').style.height=(lv==null?0:lv)+'%';
+  $('fill').style.width=(lv==null?0:lv)+'%';
+  $('dist').textContent=distance==null?'':'المسافة من الحساس إلى سطح الماء: '+distance.toFixed(1)+' سم';
+  $('zone').textContent=lv==null?'في انتظار أول قراءة من اللوحة':
+    lv<=25?'المنخفض':lv<=60?'المتوسط':lv<90?'المرتفع':'ممتلئ — تنبيه امتلاء';
+  $('ledRed').classList.toggle('on',fwLeds?fwLeds.red:(lv!=null&&lv<=25));
+  $('ledBlue').classList.toggle('on',fwLeds?fwLeds.blue:(lv!=null&&lv>25&&lv<=60));
+  $('ledWhite').classList.toggle('on',fwLeds?fwLeds.white:(lv!=null&&lv>60));
+  const bz=fwLeds?fwLeds.red:(lv!=null&&lv<=25);
+  $('buzzer').classList.toggle('on',bz);
+  $('buzzerTxt').textContent=bz?'المنبه يعمل — مع المصباح الأحمر':'المنبه صامت';
+  draw();
+}
+function draw(){
+  const c=$('chart'),x=c.getContext('2d'),W=c.width,H=c.height;
+  x.clearRect(0,0,W,H);
+  x.strokeStyle='#26262a';x.lineWidth=1;x.fillStyle='#a1a1aa';x.font='20px sans-serif';
+  [25,60,90].forEach(v=>{const y=H-v/100*H;x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();x.fillText(v,6,y-6);});
+  if(history.length<2)return;
+  x.strokeStyle='#60a5fa';x.lineWidth=3.5;x.beginPath();
+  history.forEach((v,i)=>{const px=i/59*W,py=H-v/100*H;i?x.lineTo(px,py):x.moveTo(px,py);});
+  x.stroke();
+}
+$('saveCal').onclick=()=>{
+  const e=parseFloat($('emptyCm').value),f=parseFloat($('fullCm').value);
+  if(!(e>f)){alert('يجب أن تكون مسافة الفراغ أكبر من مسافة الامتلاء');return;}
+  cal={empty:e,full:f};localStorage.setItem('aquasense_cal',JSON.stringify(cal));render();
+};
+function setConn(t,ok){const c=$('conn');c.textContent=t;c.className='pill '+(ok?'ok':'warn');}
+function addLog(text){
+  const log=$('log');
+  if(log.firstChild&&log.firstChild.textContent.includes('لسه'))log.innerHTML='';
+  const d=document.createElement('div');
+  d.textContent=new Date().toLocaleTimeString('ar-EG')+' — '+text.slice(0,170);
+  log.prepend(d);while(log.children.length>8)log.lastChild.remove();
+}
+const client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{
+  clientId:'aquasense_web_'+Math.random().toString(16).slice(2,10),
+  clean:true,connectTimeout:15000,reconnectPeriod:5000,keepalive:30,protocolVersion:4
+});
+client.on('connect',()=>{
+  setConn('متصل — في انتظار اللوحة',true);
+  client.subscribe(['aquasense/tank1/ultrasonic','aquasense/tank1/status','aquasense/tank1/alerts']);
+});
+client.on('reconnect',()=>setConn('جارٍ إعادة الاتصال…',false));
+client.on('error',()=>setConn('تعذّر الاتصال',false));
+client.on('message',(topic,payload)=>{
+  const text=payload.toString();
+  msgCount++;lastPayload=topic.split('/').pop()+': '+text.slice(0,140);
+  if(topic.endsWith('/ultrasonic')){
+    let d=parseFloat(text);
+    try{const j=JSON.parse(text);
+      if(isNaN(d))d=parseFloat(j.distance_cm??j.distance??j.cm??j.value);
+      if(j.level_percent!=null)firmwareLevel=parseFloat(j.level_percent);
+      if('red_led' in j)fwLeds={red:!!j.red_led,blue:!!j.yellow_led,white:!!j.green_led};
+      if('buzzer' in j)fwBuzzer=!!j.buzzer;
+    }catch(e){}
+    if(!isNaN(d)&&d>=0&&d<=500){
+      distance=d;lastSeen=Date.now();minD=Math.min(minD,d);maxD=Math.max(maxD,d);
+      const lv=levelOf();if(lv!=null){history.push(lv);if(history.length>60)history.shift();}
+      setConn('اللوحة متصلة وتقرأ',true);$('stBoard').textContent='تعمل';render();
+    }
+  }else if(topic.endsWith('/alerts')){
+    if(/SENSOR_ERROR/.test(text))errCount++;
+    if(/FULL|HIGH|BUZZER/i.test(text))buzzerAlert=true;
+    if(/NORMAL|LOW/i.test(text))buzzerAlert=false;
+    addLog(text);render();
+  }else if(topic.endsWith('/status')){
+    addLog('حالة اللوحة: '+text);
+  }
+});
+setInterval(()=>{
+  const age=lastSeen?Math.round((Date.now()-lastSeen)/1000):null;
+  $('stAge').textContent=age==null?'—':age<=2?'الآن':'قبل '+age+' ث';
+  if(lastSeen&&Date.now()-lastSeen>15000){setConn('اللوحة لا ترسل قراءات',false);$('stBoard').textContent='لا ترسل';}
+  $('debug').innerHTML=
+   '<div>آخر رسالة: '+(lastPayload||'—')+'</div>'+
+   '<div>رسائل مستلمة: '+msgCount+' · تنبيهات خطأ الحساس: '+errCount+'</div>'+
+   '<div>أصغر مسافة: '+(minD<1e9?minD.toFixed(1):'—')+' سم · أكبر مسافة: '+(maxD?maxD.toFixed(1):'—')+' سم</div>'+
+   '<div>إذا قفزت المسافة والحساس ثابت، فتحقق من تثبيته وزاويته وبعده عن حواف الوعاء.</div>';
+},1000);
+function go(page){
+  document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('show',el.dataset.page===page));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.go===page));
+  if(page==='home')draw();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{go(b.dataset.go);location.hash=b.dataset.go;});
+go((location.hash||'#home').slice(1) in {home:1,outputs:1,cal:1,activity:1,}?(location.hash||'#home').slice(1):'home');
+$('refreshBtn').onclick=()=>{
+  const b=$('refreshBtn');b.classList.add('spin');setConn('جارٍ التحديث…',false);
+  try{client.reconnect();}catch(e){}
+  setTimeout(()=>b.classList.remove('spin'),1200);
+};
+render();
+</script>
+</body>
+</html>
