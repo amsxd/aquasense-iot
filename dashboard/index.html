@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,12 +12,12 @@
 <meta name="twitter:title" content="AquaSense">
 <meta name="twitter:description" content="Live water-level monitoring.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <style>
 *{box-sizing:border-box}
 :root{--bg:#0a0a0b;--panel:#111113;--panel2:#141416;--line:#26262a;--text:#f4f4f5;--muted:#a1a1aa;--accent:#60a5fa;--red:#ef4444;--blue:#3b82f6;--amber:#f59e0b;--green:#22c55e}
-body{margin:0;font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--text);background:var(--bg);min-height:100vh}
+body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;color:var(--text);background:var(--bg);min-height:100vh}
 .wrap{max-width:1120px;margin:auto;padding:22px 16px 44px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:12px}
@@ -67,7 +67,7 @@ button{font-family:inherit;width:100%;margin-top:14px;padding:12px;border:0;bord
 .log div{padding:7px 0;border-bottom:1px solid var(--line);word-break:break-word}
 .log div:last-child{border:0}
 table{width:100%;border-collapse:collapse;font-size:14.5px}
-td{padding:8px 4px;border-bottom:1px solid var(--line)}td:last-child{text-align:left;color:var(--muted)}
+td{padding:8px 4px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;color:var(--muted)}
 .nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
 .nav button{font-family:inherit;width:auto;margin:0;padding:10px 18px;border-radius:999px;background:var(--panel);color:var(--muted);border:1px solid var(--line);font-size:15px}
 .nav button.active{background:var(--accent);color:#0a0a0b;border-color:var(--accent)}
@@ -85,86 +85,86 @@ footer{text-align:center;color:var(--muted);margin-top:26px;font-size:14px}
 <body>
 <div class="wrap">
 <header class="top">
-<div class="brand"><div class="logo">أ</div><div><h1>AquaSense</h1></div></div>
+<div class="brand"><div class="logo">A</div><div><h1>AquaSense</h1></div></div>
 <nav class="nav" id="nav">
-<button data-go="home" class="active">الرئيسية</button>
-<button data-go="outputs">المصابيح والمنبه</button>
-<button data-go="cal">المعايرة</button>
-<button data-go="activity">النشاط والتشخيص</button>
+<button data-go="home" class="active">Home</button>
+<button data-go="outputs">LEDs &amp; Buzzer</button>
+<button data-go="cal">Calibration</button>
+<button data-go="activity">Activity &amp; Diagnostics</button>
 </nav>
-<div class="refresh"><div class="pill warn" id="conn">جارٍ الاتصال…</div>
-<button id="refreshBtn" title="تحديث الحالة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>تحديث</button></div>
+<div class="refresh"><div class="pill warn" id="conn">Connecting…</div>
+<button id="refreshBtn" title="Refresh status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Refresh</button></div>
 </header>
 
 <section class="stats" data-page="home">
-<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.5-6.8 6-11z"/></svg>مستوى الماء</div><div class="v"><span id="stLevel">--</span><small>%</small></div></div>
-<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17 17 4"/><path d="m13 4h4v4"/><path d="M4 13v4h4"/></svg>المسافة إلى سطح الماء</div><div class="v"><span id="stDist">--</span><small> سم</small></div></div>
-<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>حالة اللوحة</div><div class="v" id="stBoard" style="font-size:22px">في الانتظار</div></div>
-<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>آخر قراءة</div><div class="v" id="stAge" style="font-size:22px">—</div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3c3.5 4.2 6 7.6 6 11a6 6 0 1 1-12 0c0-3.4 2.5-6.8 6-11z"/></svg>Water level</div><div class="v"><span id="stLevel">--</span><small>%</small></div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 17 17 4"/><path d="m13 4h4v4"/><path d="M4 13v4h4"/></svg>Distance to water surface</div><div class="v"><span id="stDist">--</span><small> cm</small></div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>Board status</div><div class="v" id="stBoard" style="font-size:22px">Waiting</div></div>
+<div class="stat"><div class="k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Last reading</div><div class="v" id="stAge" style="font-size:22px">—</div></div>
 </section>
 
 <div class="grid">
 <section class="card" data-page="home">
-<h2>مستوى الماء الآن</h2>
+<h2>Current water level</h2>
 <div class="hero">
 <div class="cupbox"><div class="cup"><div class="water" id="water"></div><div class="marks"></div></div><div class="muted" style="margin-top:8px"></div></div>
 <div style="flex:1;min-width:220px">
 <div class="levelnum"><span id="level">--</span><small>%</small></div>
-<div class="zone" id="zone">في انتظار أول قراءة من اللوحة</div>
+<div class="zone" id="zone">Waiting for the first board reading</div>
 <div class="muted" id="dist"></div>
 <div class="bar"><div class="fill" id="fill"></div></div>
-<div class="scale"><span>0 فارغ</span><span>25</span><span>50</span><span>75</span><span>100 ممتلئ</span></div>
+<div class="scale"><span>0 Empty</span><span>25</span><span>50</span><span>75</span><span>100 Full</span></div>
 </div>
 </div>
 </section>
 
 <section class="card" data-page="outputs">
-<h2>المصابيح والمنبه</h2>
+<h2>LEDs &amp; Buzzer</h2>
 <div class="leds">
-<div><div class="led red" id="ledRed"></div><b>أحمر</b><div class="muted">منخفض</div></div>
-<div><div class="led blue" id="ledBlue"></div><b>أزرق</b><div class="muted">متوسط</div></div>
-<div><div class="led white" id="ledWhite"></div><b>أبيض</b><div class="muted">مرتفع</div></div>
+<div><div class="led red" id="ledRed"></div><b>Red</b><div class="muted">Low</div></div>
+<div><div class="led blue" id="ledBlue"></div><b>Blue</b><div class="muted">Medium</div></div>
+<div><div class="led white" id="ledWhite"></div><b>White</b><div class="muted">High</div></div>
 </div>
 <div class="buzzer" id="buzzer">
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><g class="waves"><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9.5 9.5 0 0 1 0 13"/></g></svg>
-<span id="buzzerTxt">المنبه صامت</span></div>
-<div class="muted" style="margin-top:10px;font-size:13.5px">يعمل المنبه مع المصباح الأحمر عند انخفاض المستوى، ويصمت مع المصباحين الأزرق والأبيض.</div>
+<span id="buzzerTxt">Buzzer silent</span></div>
+<div class="muted" style="margin-top:10px;font-size:13.5px">The buzzer sounds with the red LED at low level, and stays silent with the blue and white LEDs.</div>
 </section>
 
 <section class="card" data-page="home">
-<h2>تاريخ المستوى</h2>
+<h2>Level history</h2>
 <canvas id="chart" width="680" height="240"></canvas>
-<div class="scale"><span>آخر 60 قراءة</span><span>الخطوط: 25 · 60 · 90</span></div>
+<div class="scale"><span>Last 60 readings</span><span>Lines: 25 · 60 · 90</span></div>
 </section>
 
 <section class="card" data-page="outputs">
-<h2>حدود التشغيل</h2>
+<h2>Operating thresholds</h2>
 <table>
-<tr><td>المصباح الأحمر — منخفض</td><td>25% فأقل</td></tr>
-<tr><td>المصباح الأزرق — متوسط</td><td>أكثر من 25% حتى 60%</td></tr>
-<tr><td>المصباح الأبيض — مرتفع</td><td>أكثر من 60%</td></tr>
-<tr><td>المنبه — مع المصباح الأحمر</td><td>25% فأقل</td></tr>
+<tr><td>Red LED — low</td><td>25% or less</td></tr>
+<tr><td>Blue LED — medium</td><td>Above 25% up to 60%</td></tr>
+<tr><td>White LED — high</td><td>Above 60%</td></tr>
+<tr><td>Buzzer — with the red LED</td><td>25% or less</td></tr>
 </table>
 </section>
 
 <section class="card" data-page="cal">
-<h2>المعايرة</h2>
-<label>المسافة عند الفراغ (سم)</label>
+<h2>Calibration</h2>
+<label>Empty distance (cm)</label>
 <input id="emptyCm" type="number" min="2" max="100" step="0.5" value="15">
-<label>المسافة عند الامتلاء (سم)</label>
+<label>Full distance (cm)</label>
 <input id="fullCm" type="number" min="1" max="100" step="0.5" value="3">
-<button id="saveCal">حفظ المعايرة</button>
-<div class="muted" style="margin-top:10px;font-size:14px">تُقاس المسافة من الحساس إلى سطح الماء؛ كلما ارتفع الماء قلّت المسافة وزادت النسبة. تُحسب النسبة المعروضة بهذه المعايرة، بينما تعمل المصابيح والمنبه بمعايرة اللوحة الثابتة.</div>
+<button id="saveCal">Save calibration</button>
+<div class="muted" style="margin-top:10px;font-size:14px">Distance is measured from the sensor to the water surface; as the water rises, the distance falls and the percentage increases. The displayed percentage uses this calibration, while the LEDs and buzzer follow the board’s fixed calibration.</div>
 </section>
 
 <section class="card" data-page="activity">
-<h2>النشاط والتنبيهات</h2>
-<div class="log" id="log"><div>لا يوجد نشاط بعد</div></div>
+<h2>Activity &amp; alerts</h2>
+<div class="log" id="log"><div>No activity yet</div></div>
 </section>
 
 <section class="card" data-page="activity">
-<h2>تشخيص الحساس</h2>
-<div class="log" id="debug"><div>في انتظار الرسائل…</div></div>
+<h2>Sensor diagnostics</h2>
+<div class="log" id="debug"><div>Waiting for messages…</div></div>
 </section>
 
 </div>
@@ -189,15 +189,15 @@ function render(){
   $('stDist').textContent=distance==null?'--':distance.toFixed(1);
   $('water').style.height=(lv==null?0:lv)+'%';
   $('fill').style.width=(lv==null?0:lv)+'%';
-  $('dist').textContent=distance==null?'':'المسافة من الحساس إلى سطح الماء: '+distance.toFixed(1)+' سم';
-  $('zone').textContent=lv==null?'في انتظار أول قراءة من اللوحة':
-    lv<=25?'المنخفض':lv<=60?'المتوسط':lv<90?'المرتفع':'ممتلئ — تنبيه امتلاء';
+  $('dist').textContent=distance==null?'':'Distance from sensor to water surface: '+distance.toFixed(1)+' cm';
+  $('zone').textContent=lv==null?'Waiting for the first board reading':
+    lv<=25?'Low':lv<=60?'Medium':lv<90?'High':'Full — high-level alert';
   $('ledRed').classList.toggle('on',fwLeds?fwLeds.red:(lv!=null&&lv<=25));
   $('ledBlue').classList.toggle('on',fwLeds?fwLeds.blue:(lv!=null&&lv>25&&lv<=60));
   $('ledWhite').classList.toggle('on',fwLeds?fwLeds.white:(lv!=null&&lv>60));
   const bz=fwLeds?fwLeds.red:(lv!=null&&lv<=25);
   $('buzzer').classList.toggle('on',bz);
-  $('buzzerTxt').textContent=bz?'المنبه يعمل — مع المصباح الأحمر':'المنبه صامت';
+  $('buzzerTxt').textContent=bz?'Buzzer sounding — with the red LED':'Buzzer silent';
   draw();
 }
 function draw(){
@@ -212,15 +212,15 @@ function draw(){
 }
 $('saveCal').onclick=()=>{
   const e=parseFloat($('emptyCm').value),f=parseFloat($('fullCm').value);
-  if(!(e>f)){alert('يجب أن تكون مسافة الفراغ أكبر من مسافة الامتلاء');return;}
+  if(!(e>f)){alert('Empty distance must be greater than full distance');return;}
   cal={empty:e,full:f};localStorage.setItem('aquasense_cal',JSON.stringify(cal));render();
 };
 function setConn(t,ok){const c=$('conn');c.textContent=t;c.className='pill '+(ok?'ok':'warn');}
 function addLog(text){
   const log=$('log');
-  if(log.firstChild&&log.firstChild.textContent.includes('لسه'))log.innerHTML='';
+  if(log.firstChild&&log.firstChild.textContent.includes('No activity yet'))log.innerHTML='';
   const d=document.createElement('div');
-  d.textContent=new Date().toLocaleTimeString('ar-EG')+' — '+text.slice(0,170);
+  d.textContent=new Date().toLocaleTimeString('en-GB')+' — '+text.slice(0,170);
   log.prepend(d);while(log.children.length>8)log.lastChild.remove();
 }
 const client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{
@@ -228,11 +228,11 @@ const client=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{
   clean:true,connectTimeout:15000,reconnectPeriod:5000,keepalive:30,protocolVersion:4
 });
 client.on('connect',()=>{
-  setConn('متصل — في انتظار اللوحة',true);
+  setConn('Connected — waiting for board',true);
   client.subscribe(['aquasense/tank1/ultrasonic','aquasense/tank1/status','aquasense/tank1/alerts']);
 });
-client.on('reconnect',()=>setConn('جارٍ إعادة الاتصال…',false));
-client.on('error',()=>setConn('تعذّر الاتصال',false));
+client.on('reconnect',()=>setConn('Reconnecting…',false));
+client.on('error',()=>setConn('Connection failed',false));
 client.on('message',(topic,payload)=>{
   const text=payload.toString();
   msgCount++;lastPayload=topic.split('/').pop()+': '+text.slice(0,140);
@@ -247,7 +247,7 @@ client.on('message',(topic,payload)=>{
     if(!isNaN(d)&&d>=0&&d<=500){
       distance=d;lastSeen=Date.now();minD=Math.min(minD,d);maxD=Math.max(maxD,d);
       const lv=levelOf();if(lv!=null){history.push(lv);if(history.length>60)history.shift();}
-      setConn('اللوحة متصلة وتقرأ',true);$('stBoard').textContent='تعمل';render();
+      setConn('Board connected and reading',true);$('stBoard').textContent='Running';render();
     }
   }else if(topic.endsWith('/alerts')){
     if(/SENSOR_ERROR/.test(text))errCount++;
@@ -255,18 +255,18 @@ client.on('message',(topic,payload)=>{
     if(/NORMAL|LOW/i.test(text))buzzerAlert=false;
     addLog(text);render();
   }else if(topic.endsWith('/status')){
-    addLog('حالة اللوحة: '+text);
+    addLog('Board status: '+text);
   }
 });
 setInterval(()=>{
   const age=lastSeen?Math.round((Date.now()-lastSeen)/1000):null;
-  $('stAge').textContent=age==null?'—':age<=2?'الآن':'قبل '+age+' ث';
-  if(lastSeen&&Date.now()-lastSeen>15000){setConn('اللوحة لا ترسل قراءات',false);$('stBoard').textContent='لا ترسل';}
+  $('stAge').textContent=age==null?'—':age<=2?'Now':age+' s ago';
+  if(lastSeen&&Date.now()-lastSeen>15000){setConn('Board not sending readings',false);$('stBoard').textContent='Not sending';}
   $('debug').innerHTML=
-   '<div>آخر رسالة: '+(lastPayload||'—')+'</div>'+
-   '<div>رسائل مستلمة: '+msgCount+' · تنبيهات خطأ الحساس: '+errCount+'</div>'+
-   '<div>أصغر مسافة: '+(minD<1e9?minD.toFixed(1):'—')+' سم · أكبر مسافة: '+(maxD?maxD.toFixed(1):'—')+' سم</div>'+
-   '<div>إذا قفزت المسافة والحساس ثابت، فتحقق من تثبيته وزاويته وبعده عن حواف الوعاء.</div>';
+   '<div>Last message: '+(lastPayload||'—')+'</div>'+
+   '<div>Messages received: '+msgCount+' · Sensor error alerts: '+errCount+'</div>'+
+   '<div>Min distance: '+(minD<1e9?minD.toFixed(1):'—')+' cm · Max distance: '+(maxD?maxD.toFixed(1):'—')+' cm</div>'+
+   '<div>If the distance jumps while the sensor is still, check its mounting, angle, and distance from the container walls.</div>';
 },1000);
 function go(page){
   document.querySelectorAll('[data-page]').forEach(el=>el.classList.toggle('show',el.dataset.page===page));
@@ -276,7 +276,7 @@ function go(page){
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{go(b.dataset.go);location.hash=b.dataset.go;});
 go((location.hash||'#home').slice(1) in {home:1,outputs:1,cal:1,activity:1,}?(location.hash||'#home').slice(1):'home');
 $('refreshBtn').onclick=()=>{
-  const b=$('refreshBtn');b.classList.add('spin');setConn('جارٍ التحديث…',false);
+  const b=$('refreshBtn');b.classList.add('spin');setConn('Refreshing…',false);
   try{client.reconnect();}catch(e){}
   setTimeout(()=>b.classList.remove('spin'),1200);
 };
