@@ -41,18 +41,4 @@ dashboard).
 
 - `dashboard/` — live dashboard source (single-file HTML, deployed on
   Cloudflare Pages)
-- `docs/documentation.md` — project documentation summary, team, and
-  verification readings
 - `docs/video-script.md` — demo video script
-
-## Team
-
-| Name | Role |
-|---|---|
-| Ali Mohamed Refaat El-Mougy | Hardware assembly and wiring |
-| Abdallah Mohamed Mohamed Elsayed | Dashboard and documentation |
-| Ahmed Elsayed Mohamed Zwita | Testing and presentation support |
-| Ahmed Mohamed Tawkl Hamed | Firmware logic and MQTT |
-| Mohamed Mosbah Abdel Hady | Sensor mounting and calibration |
-
-Supervised by Prof. Tamer Emara.
