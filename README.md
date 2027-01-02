@@ -41,4 +41,3 @@ dashboard).
 
 - `dashboard/` — live dashboard source (single-file HTML, deployed on
   Cloudflare Pages)
-- `docs/video-script.md` — demo video script
