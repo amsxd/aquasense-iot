@@ -20,7 +20,7 @@ diagnostics.
 | 1 | Ali Mohamed Refaat El-Mougy | 806523385 | Hardware assembly and wiring |
 | 2 | Abdallah Mohamed Mohamed Elsayed | 812563625 | Dashboard and documentation |
 | 3 | Ahmed Elsayed Mohamed Zwita | 812562263 | Testing and presentation support |
-| 4 | Ahmed Mohamed Tawkl Dalal | 812556954 | Firmware logic and MQTT communication |
+| 4 | Ahmed Mohamed Tawkl Hamed | 812556954 | Firmware logic and MQTT |
 | 5 | Mohamed Mosbah Abdel Hady | 806528132 | Sensor mounting and calibration |
 
 Supervised by Prof. Tamer Emara.
