@@ -41,3 +41,9 @@ dashboard).
 
 - `dashboard/` — live dashboard source (single-file HTML, deployed on
   Cloudflare Pages)
+
+## Circuit
+
+![Labelled circuit diagram](dashboard/circuit-labeled.png)
+
+![Circuit diagram](dashboard/circuit-clean.png)
